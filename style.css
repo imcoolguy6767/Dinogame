@@ -1,0 +1,38 @@
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: #f7f7f7;
+  font-family: sans-serif;
+  color: #535353;
+}
+
+canvas {
+  max-width: 100%;
+  background: white;
+  border-bottom: 2px solid #535353;
+}
+
+p {
+  text-align: center;
+}
+/* Hiệu ứng chuyển ngày và đêm */
+body {
+  transition: background 1s, color 1s;
+}
+
+canvas {
+  transition: filter 1s;
+}
+
+body.night {
+  background: #1e1e1e;
+  color: #cccccc;
+}
+
+body.night canvas {
+  filter: invert(1) hue-rotate(180deg);
+}
