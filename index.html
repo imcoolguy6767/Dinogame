@@ -3,15 +3,53 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Game khủng long chạy và nhảy qua xương rồng, làm bằng HTML, CSS và JavaScript.">
-  <title>Dino Game</title>
+  <title>Dino Desert Run</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦖</text></svg>">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1>Dino Game</h1>
+  <h1>🌵 Dino Desert Run</h1>
   <canvas id="game" width="800" height="250"></canvas>
-  <p>Nhấn <strong>Space</strong> hoặc <strong>mũi tên lên</strong> để nhảy. Trên điện thoại, chạm vào màn hình.</p>
+  <p class="hint">Space / ↑: nhảy · ↓: cúi · Esc: mở menu</p>
+
+  <!-- Menu chính (cũng là màn hình intro) -->
+  <section id="s-menu" class="screen"><div class="panel">
+    <h2>DINO DESERT RUN</h2>
+    <p>Chạy qua sa mạc, tránh xương rồng và chim!</p>
+    <button class="btn" id="btn-play">▶ Chơi</button>
+    <button class="btn hidden" id="btn-resume">⏯ Tiếp tục</button>
+    <button class="btn" id="btn-how">📖 Hướng dẫn</button>
+    <button class="btn" id="btn-set">⚙ Cài đặt</button>
+    <button class="btn" id="btn-lb">🏆 Bảng xếp hạng</button>
+  </div></section>
+
+  <section id="s-how" class="screen hidden"><div class="panel">
+    <h2>Hướng dẫn</h2>
+    <p><b>Space / ↑</b>: nhảy<br><b>Giữ ↓</b>: cúi (chui dưới chim bay vừa)<br><b>Esc / P</b>: tạm dừng, mở menu<br>Điện thoại: chạm màn hình để nhảy.</p>
+    <p>Điểm càng cao game càng nhanh. Cứ 700 điểm là đổi giữa ngày và đêm.</p>
+    <button class="btn ghost back">← Quay lại</button>
+  </div></section>
+
+  <section id="s-set" class="screen hidden"><div class="panel">
+    <h2>Cài đặt</h2>
+    <label>Tên người chơi (tối đa 12 ký tự)</label>
+    <input id="in-name" maxlength="12" placeholder="Nhập tên của bạn">
+    <label>Độ khó</label>
+    <select id="in-diff">
+      <option value="0.85">Dễ</option>
+      <option value="1">Vừa</option>
+      <option value="1.2">Khó</option>
+    </select>
+    <button class="btn" id="btn-save">Lưu</button>
+    <button class="btn ghost back">← Quay lại</button>
+  </div></section>
+
+  <section id="s-lb" class="screen hidden"><div class="panel">
+    <h2>🏆 Top 10</h2>
+    <ol id="lb-list"></ol>
+    <button class="btn ghost back">← Quay lại</button>
+  </div></section>
+
   <script src="game.js"></script>
 </body>
 </html>
