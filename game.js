@@ -189,9 +189,31 @@ function drawThing(o) {
     ctx.arc(o.x + 9, y + 15, 8.5, 0, Math.PI); ctx.fill();
   }
 }
+// ----- Sao và sao băng (ban đêm) -----
+const STAR_COUNT = 120; // muốn nhiều sao hơn thì tăng số này
+const stars = Array.from({ length: STAR_COUNT }, () => ({ x: Math.random(), y: Math.random() * 0.65, size: 1 + Math.random() * 2, phase: Math.random() * 7 }));
+function drawStars() {
+  const t = performance.now() / 1000;
+  stars.forEach((st) => {
+    ctx.globalAlpha = 0.6 + 0.4 * Math.sin(t * 2 + st.phase); // lấp lánh
+    box("#fff", st.x * W, st.y * H, st.size, st.size);
+  });
+  for (let i = 0; i < 3; i++) { // 3 sao băng, bay lệch thời gian nhau
+    const time = t + i * 1.3, k = (time % 4) / 0.9; // 4 giây một lượt, bay trong 0,9 giây
+    if (k > 1) continue;
+    const turn = Math.floor(time / 4);
+    const x = W * (0.35 + ((turn * 0.37 + i * 0.29) % 0.65)) - k * 260, y = H * (0.05 + i * 0.09) + k * 130;
+    for (let j = 0; j < 14; j++) { // đuôi mờ dần
+      ctx.globalAlpha = (1 - j / 14) * (1 - k * k);
+      box("#fff6c8", x + j * 5, y - j * 2.5, 4, 3);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
 function draw() {
   const night = state === "play" && Math.floor(score / 500) % 2;
   box(night ? "#16204a" : "#8fd0ee", 0, 0, W, H);
+  if (night) drawStars();
   ctx.fillStyle = night ? "#f4f1d0" : "#ffd34d"; ctx.beginPath(); ctx.arc(W * 0.25, H * 0.3, 20, 0, 7); ctx.fill();
   for (let i = 0; i < 5; i++) {
     const x = ((i * 290 - scroll * 0.15) % (W + 200) + W + 200) % (W + 200) - 100, y = 40 + (i % 3) * 50;
