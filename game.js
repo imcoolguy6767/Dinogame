@@ -11,12 +11,12 @@ const API_URL = "https://dino-leaderboard.taquocduy09.workers.dev";
 const GAP_MIN = 450;      // khoảng cách nhỏ nhất (pixel): tăng lên thì thưa hơn
 const GAP_RANDOM = 260;   // phần cộng thêm ngẫu nhiên
 
-// Nước (máu) và động vật
-const DMG_CACTUS = 50;    // va xương rồng mất bao nhiêu nước (nhân thêm độ khó)
-const DMG_OTHER = 33;     // va cuộn lá, chim độc
+// Máu, nước và động vật (thanh đầy = 100)
+const DMG_CACTUS = 50;    // va xương rồng mất 1/2 máu
+const DMG_OTHER = 34;     // va cuộn lá, chim độc mất 1/3 máu
 const INV_FRAMES = 60;    // bất tử sau khi va (60 = 1 giây)
-const MIN_SPEED = 0.6;    // cạn nước thì tốc độ còn 60%
-const HEAL = { bird: 15, lizard: 10, camel: 30 }; // nước hồi khi ăn
+const MIN_SPEED = 0.6;    // gần hết máu thì tốc độ còn khoảng 60%
+const HEAL = { bird: 15, lizard: 10, camel: 30 }; // máu hồi khi ăn
 
 // Thời tiết
 const RAIN_SLOW = 0.75;   // mưa: tốc độ x0.75, nước không giảm
@@ -43,7 +43,7 @@ const pick = (list) => list[Math.floor(Math.random() * list.length)];
 let W, H, groundY;
 let diff = +store.get("dino_diff", 1), best = +store.get("oasis_hi", 0);
 let state = "menu", paused = false, over = false, ducking = false;
-let dino, things, score, water, timer, dropTimer, animalTimer, inv;
+let dino, things, score, water, timer, dropTimer, animalTimer, inv, hp;
 let weather, wtimer, wx, parts, msg, msgT;
 let scroll = 0, frame = 0;
 const stars = Array.from({ length: STAR_COUNT }, () => ({ x: Math.random(), y: rnd(0, 0.65), size: rnd(1, 3), phase: rnd(0, 7) }));
@@ -58,14 +58,14 @@ function resize() {
 }
 function reset() {
   dino = { y: 0, v: 0, jumps: 0 }; // y âm là đang bay
-  things = []; parts = []; score = 0; water = 100; inv = 0; over = false;
+  things = []; parts = []; score = 0; water = 100; hp = 100; inv = 0; over = false;
   timer = 60; dropTimer = 120; animalTimer = rnd(300, 500);
   weather = "clear"; wtimer = rnd(480, 720); wx = { name: "clear", a: 0 };
   msg = ""; msgT = 0;
 }
 const say = (t) => { msg = t; msgT = 90; };
 const wa = (n) => (state === "play" && wx.name === n ? wx.a : 0); // độ mạnh thời tiết, 0 đến 1
-const slowF = () => MIN_SPEED + (1 - MIN_SPEED) * Math.max(0, water) / 100; // ít nước thì chậm
+const slowF = () => MIN_SPEED + (1 - MIN_SPEED) * Math.max(0, hp) / 100; // ít máu thì chậm
 const jumpScale = () => 0.5 + 0.5 * slowF(); // chậm thì nhảy lơ lửng hơn
 
 // ========== 3. ÂM THANH ==========
@@ -125,7 +125,7 @@ function jump() {
   if (over) return reset();
   const js = jumpScale();
   if (dino.jumps === 0) dino.v = -12 * js;
-  else if (dino.jumps === 1 && water > 8) { dino.v = -10 * js; water -= 8; } // nhảy đôi
+  else if (dino.jumps === 1 && water > 8) { dino.v = -10 * js; if (wa("rain") < 0.5) water -= 8; } // nhảy đôi (trời mưa không tốn nước)
   else return;
   dino.jumps++;
   beep(300 * dino.jumps, 600 * dino.jumps, 0.12);
@@ -206,11 +206,11 @@ function spawnObstacle(speed) {
 function touch(o) {
   if (o.type === "drop") { water = Math.min(100, water + 22); beep(700, 1400, 0.15, "sine"); return true; }
   if (o.type === "animal") {
-    water = Math.min(100, water + o.heal); say("+" + o.heal + " nước!"); beep(500, 1100, 0.18, "triangle"); return true;
+    hp = Math.min(100, hp + o.heal); say("+" + o.heal + " máu!"); beep(500, 1100, 0.18, "triangle"); return true;
   }
   if (inv > 0) return false;
-  const dmg = Math.round((o.type === "cactus" ? DMG_CACTUS : DMG_OTHER) * diff);
-  water -= dmg; inv = INV_FRAMES; say("-" + dmg + " nước!"); beep(220, 80, 0.25, "sawtooth");
+  const dmg = o.type === "cactus" ? DMG_CACTUS : DMG_OTHER;
+  hp -= dmg; inv = INV_FRAMES; say("-" + dmg + " máu!"); beep(220, 80, 0.25, "sawtooth");
   return true;
 }
 function update() {
@@ -243,7 +243,7 @@ function update() {
     if (hit && touch(o)) return false;
     return o.x + o.w > 0;
   });
-  if (water <= 0 && !over) end();
+  if ((hp <= 0 || water <= 0) && !over) end();
 }
 
 // ========== 8. VẼ ==========
@@ -373,16 +373,22 @@ function drawNight() {
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = wx.a;
   ctx.drawImage(oc, 0, 0); ctx.restore();
 }
+function drawBar(label, value, color, y, ink) {
+  box("#3a2008", 16, y, 164, 18); box(color, 18, y + 2, Math.max(0, value) * 1.6, 14);
+  ctx.fillStyle = ink; ctx.fillText(label, 188, y + 15);
+}
 function drawHUD(night) {
-  box("#3a2008", 16, 16, 164, 18); box(water > 25 ? "#1e88e5" : "#e53935", 18, 18, Math.max(0, water) * 1.6, 14);
-  ctx.fillStyle = night ? "#fff" : "#4a2c0c"; ctx.font = "bold 18px monospace"; ctx.textAlign = "left";
-  ctx.fillText("Nước", 188, 31);
-  if (wx.a > 0.05 && WNAME[wx.name]) ctx.fillText(WNAME[wx.name], 16, 56);
-  if (msgT > 0) { ctx.globalAlpha = Math.min(1, msgT / 30); ctx.fillText(msg, 16, 78); ctx.globalAlpha = 1; }
+  ctx.font = "bold 18px monospace"; ctx.textAlign = "left";
+  const ink = night ? "#fff" : "#4a2c0c";
+  drawBar("Máu", hp, "#e53935", 16, ink);
+  drawBar("Nước", water, "#1e88e5", 40, ink);
+  ctx.fillStyle = ink;
+  if (wx.a > 0.05 && WNAME[wx.name]) ctx.fillText(WNAME[wx.name], 16, 80);
+  if (msgT > 0) { ctx.globalAlpha = Math.min(1, msgT / 30); ctx.fillText(msg, 16, 102); ctx.globalAlpha = 1; }
   ctx.textAlign = "right"; ctx.fillText("Kỷ lục " + best + "   Điểm " + Math.floor(score), W - 16, 31);
   if (over) {
     ctx.textAlign = "center"; ctx.font = "bold 30px monospace";
-    ctx.fillText("HẾT NƯỚC!", W / 2, H * 0.35);
+    ctx.fillText(hp <= 0 ? "HẾT MÁU!" : "HẾT NƯỚC!", W / 2, H * 0.35);
     ctx.font = "16px monospace"; ctx.fillText("Space: chơi lại   Esc: menu", W / 2, H * 0.35 + 30);
   }
 }
