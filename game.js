@@ -20,9 +20,9 @@ const HEAL = { bird: 15, lizard: 10, camel: 30 }; // máu hồi khi ăn
 
 // Thời tiết
 const RAIN_SLOW = 0.75;   // mưa: tốc độ x0.75, nước không giảm
-const SNOW_DRAIN = 1.7;   // tuyết: nước tụt nhanh gấp 1.7
+const SNOW_DRAIN = 1.5;   // tuyết: nước tụt nhanh gấp 1.7
 const WIND_WEED = 3;      // gió: cuộn lá chạy nhanh thêm
-const FOG_ALPHA = 0.55;   // độ mờ sương mù
+const FOG_ALPHA = 0.9;   // độ mờ sương mù
 const NIGHT_LIGHT = 0.65; // đèn sáng tới 65% chiều rộng
 const WNAME = { rain: "Mưa", night: "Ban đêm", fog: "Sương mù", wind: "Gió", snow: "Tuyết" };
 const WEATHERS = Object.keys(WNAME);
